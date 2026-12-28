@@ -2,7 +2,7 @@
 // Rules: booking-rules.md sections 1 and 3.
 import { getPitch } from './venues.js';
 import { priceFor } from './pricing.js';
-import { daysBetween, istParts, isValidDate, weekdayOf } from './ist.js';
+import { daysBetween, istMs, istParts, isValidDate, weekdayOf } from './ist.js';
 
 const SLOT_ID_RE = /^([A-Z]+-[A-Z]\d)-(\d{4}-\d{2}-\d{2})-(\d{2})$/;
 const MIN_NOTICE_MS = 60 * 60 * 1000;
@@ -42,7 +42,7 @@ export function slotExists(slot) {
 
 /** When the slot starts, in milliseconds since 1970. */
 export function slotStartMs(date, hour) {
-  return new Date(`${date}T${hh(hour)}:00`).getTime();
+  return istMs(date, hour);
 }
 
 /** True if a free slot may be held right now (section 3: notice and how far ahead). */
@@ -54,8 +54,9 @@ export function isBookable(date, hour, now) {
 export async function gridFor(db, pitch, date, now) {
   const rows = db.prepare(
     `SELECT slot_id, status FROM holds
-     WHERE pitch_id = ? AND slot_id LIKE ? AND status IN ('active', 'confirmed')`,
-  ).all(pitch.id, `${pitch.id}-${date}-%`);
+     WHERE pitch_id = ? AND slot_id LIKE ?
+       AND (status = 'confirmed' OR (status = 'active' AND expires_at > ?))`,
+  ).all(pitch.id, `${pitch.id}-${date}-%`, now);
   const state = new Map();
   for (const row of rows) {
     if (row.status === 'confirmed' || state.get(row.slot_id) === 'booked') state.set(row.slot_id, 'booked');

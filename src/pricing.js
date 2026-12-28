@@ -24,7 +24,7 @@ export async function priceFor(pitch, date, hour) {
 
   const special = await loadSpecialDates();
   const day = weekdayOf(date);
-  if (day === 'Sun' || day === 'Sat' || special.dates.includes(date)) {
+  if (day === 'Sun' || day === 'Sat' || special.dates.some((specialDate) => specialDate.date === date)) {
     price += special.surchargePaise;
   }
   return price;

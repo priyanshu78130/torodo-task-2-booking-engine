@@ -9,15 +9,20 @@ and two complaints can point to the same bug.
 | 2 | C3 | The reported symptom was a Thursday 17:00 box-cricket booking charged Rs 800 rather than Rs 1,400. | The relevant rule is `src/pricing.js`, `priceFor`: peak starts at 17:00. | Already satisfied in baseline commit `5d7e696`: it uses `hour >= 17`. The separate displayed-price defect is logged below as C9. | `test/my-rules.test.js`: "the 17:00 box-cricket slot uses the peak price" |
 | 3 | C5 | The reported symptom was rejection of valid `+91` Indian mobile numbers. | The relevant rule is `src/phone.js`, `normalisePhone`: remove permitted separators and country/trunk prefixes before validation. | Already satisfied in baseline commit `5d7e696`: it normalizes `+91`, `91`, `0`, spaces, and hyphens. | `test/my-rules.test.js`: "a +91 phone number with spaces is accepted" |
 | 4 | C9 (found while checking C3's page display) | Prices such as Rs 1,400 appeared as `₹140,000`. | `public/format.js`, `formatRupees` formatted paise directly with US grouping instead of converting paise to rupees and applying Indian grouping. | Divide paise by 100 and format with `en-IN`, preserving non-zero paise. | `test/format.test.js`: "paise are shown as rupees" |
+| 5 | C1 | More than one group could receive a booking for the same slot. | The database allowed multiple active/confirmed holds for one `slot_id`; JavaScript checks alone race across concurrent requests. | Add a partial unique index on active/confirmed holds and translate its conflict to `SLOT_TAKEN`. | `test/holds.test.js`: "twenty people press Hold on the same slot at the same moment: exactly one wins" |
+| 6 | C4 | Listed weekday special dates did not receive their surcharge. | `src/pricing.js` compared a date string to special-date objects. | Compare each special date object's `date` field. | `test/pricing.test.js`: "a special date on a weekday adds Rs 200" |
+| 7 | C6, C7 | Expired holds still blocked slots and could still be confirmed. | Expiry was not considered when showing holds, creating new holds, or confirming. | Release expired active holds before reuse, hide them from the grid, and reject confirmation at expiry. | `test/holds.test.js`: "when a hold expires, the slot is free again" |
+| 8 | C8 | Retrying Confirm made a new booking reference. | `confirmHold` always generated a new booking instead of returning its existing booking. | Return the booking already attached to a confirmed hold; add a unique booking-per-hold index. | `test/holds.test.js`: "confirming twice returns the same booking (safe to retry)" |
+| 9 | C10 | The server's computer time zone changed whether a slot was treated as too soon. | `src/slots.js`, `slotStartMs` parsed an offset-free date in the host time zone. | Convert slot dates with the existing IST helper. | `test/holds.test.js`: "a slot that starts in less than 60 minutes cannot be held" |
 
 ## The migration I added
 
-No migration was added for C2, C3, or C5.
+`002_prevent_double_bookings.sql` adds a unique active/confirmed hold per slot and a unique booking per hold. JavaScript pre-checks can race when requests arrive together, while these database constraints cannot.
 
 ## Replay results
 
 - Baseline commit `5d7e696`: 33 passed, 11 failed.
-- After the C9 display fix: 36 passed, 8 failed.
+- After the remaining rule fixes: 44 passed, 0 failed.
 
 ## One thing I learned
 

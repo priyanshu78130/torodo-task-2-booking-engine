@@ -1,5 +1,11 @@
 # Task 2: Booking Engine Bug Fixes
 
+## Test run counts
+
+- Baseline before this work: `npm test` — 45 total, 45 passed, 0 failed.
+- Final after adding the C2, C3, and C5 regression coverage: `npm test` — 45 total, 45 passed, 0 failed.
+- The starting checkout already contained the C2, C3, and C5 behavior in `src/slots.js`, `src/pricing.js`, and `src/phone.js`. The three complaint commits therefore add targeted tests; they do not claim new source-code fixes. No previously passing tests regressed.
+
 ## Bug log
 
 Write one row per bug you fixed. A "bug" is one root cause; one complaint can point to two bugs,
@@ -7,9 +13,9 @@ and two complaints can point to the same bug.
 
 | # | Complaint(s) | Symptom (what people saw) | Root cause (file, function, why it was wrong) | Fix | Test that proves it |
 | --- | --- | --- | --- | --- | --- |
-| 1 | C2 | The reported symptom was a missing Vijay Nagar 23:00-24:00 slot on Friday/Saturday. | The relevant rule is `src/slots.js`, `openHours`: it must honour the venue's `lateClose` days. | Already satisfied in baseline commit `5d7e696`: it selects `lateClose.closes` on configured days. | `test/my-rules.test.js`: "Vijay Nagar has a 23:00 slot on Friday" |
-| 2 | C3 | The reported symptom was a Thursday 17:00 box-cricket booking charged Rs 800 rather than Rs 1,400. | The relevant rule is `src/pricing.js`, `priceFor`: peak starts at 17:00. | Already satisfied in baseline commit `5d7e696`: it uses `hour >= 17`. The separate displayed-price defect is logged below as C9. | `test/my-rules.test.js`: "the 17:00 box-cricket slot uses the peak price" |
-| 3 | C5 | The reported symptom was rejection of valid `+91` Indian mobile numbers. | The relevant rule is `src/phone.js`, `normalisePhone`: remove permitted separators and country/trunk prefixes before validation. | Already satisfied in baseline commit `5d7e696`: it normalizes `+91`, `91`, `0`, spaces, and hyphens. | `test/my-rules.test.js`: "a +91 phone number with spaces is accepted" |
+| 1 | C2 | On Saturday 28 Nov, the board promised opening until midnight, but the booking grid omitted the final 23:00-24:00 slot. | `src/slots.js`, `openHours` must use the venue's `lateClose.closes` for the configured Friday/Saturday days. Using the ordinary 23:00 close would omit the last slot. | The starter implementation already selects the late close on those days; no code change was needed. Added a direct Saturday regression test to guard the reported case. | `test/my-rules.test.js`: "Vijay Nagar stays open to midnight on Saturday with an 11 pm slot" |
+| 2 | C3 | On Thursday, a Vijay Nagar box-cricket game starting at 17:00 was charged Rs 800 instead of the peak Rs 1,400 (140,000 paise). | `src/pricing.js`, `priceFor` must switch from off-peak to peak at 17:00. A threshold of 18:00 or later incorrectly prices 5 pm at 80,000 paise. | The starter implementation already applies peak pricing when `hour >= 17`; no code change was needed. Added a regression assertion for Thursday 17:00. The separate displayed-price defect is logged below as C9. | `test/my-rules.test.js`: "Thursday box cricket at 5 pm costs Rs 1,400" |
+| 3 | C5 | Pooja's valid number in the `+91 98260 12345` format was rejected, while the same number worked after removing `+91`. | `src/phone.js`, `normalisePhone` must remove spaces and hyphens, strip the permitted `+91`/`91`/`0` prefix, then validate and store the remaining 10 digits. | The starter implementation already normalizes the country prefix and spaces; no code change was needed. Added a hold request using the same `+91` plus spaced format from the complaint. | `test/my-rules.test.js`: "a +91 phone number with spaces as typed by the customer is accepted" |
 | 4 | C9 (found while checking C3's page display) | Prices such as Rs 1,400 appeared as `₹140,000`. | `public/format.js`, `formatRupees` formatted paise directly with US grouping instead of converting paise to rupees and applying Indian grouping. | Divide paise by 100 and format with `en-IN`, preserving non-zero paise. | `test/format.test.js`: "paise are shown as rupees" |
 | 5 | C1 | More than one group could receive a booking for the same slot. | The database allowed multiple active/confirmed holds for one `slot_id`; JavaScript checks alone race across concurrent requests. | Add a partial unique index on active/confirmed holds and translate its conflict to `SLOT_TAKEN`. | `test/holds.test.js`: "twenty people press Hold on the same slot at the same moment: exactly one wins" |
 | 6 | C4 | Listed weekday special dates did not receive their surcharge. | `src/pricing.js` compared a date string to special-date objects. | Compare each special date object's `date` field. | `test/pricing.test.js`: "a special date on a weekday adds Rs 200" |

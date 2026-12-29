@@ -41,7 +41,7 @@
         <h2 id="hold-title">Hold this slot</h2>
         <p id="hold-summary"></p>
         <label>Your name <input id="name" name="name" autocomplete="given-name" required minlength="2" maxlength="40"></label>
-        <label>Mobile number <input id="phone" name="phone" inputmode="tel" autocomplete="tel" required placeholder="98xxx xxxxx"></label>
+        <label>Mobile number <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 xxxxx xxxxx" aria-describedby="phone-hint"></label>
         <p id="hold-error" class="error" role="alert"></p>
         <div class="actions">
           <button id="hold-btn" type="submit" value="hold">Hold for 10 minutes</button>

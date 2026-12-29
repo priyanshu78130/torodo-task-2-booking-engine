@@ -1,4 +1,6 @@
-# Bug log
+# Task 2: Booking Engine Bug Fixes
+
+## Bug log
 
 Write one row per bug you fixed. A "bug" is one root cause; one complaint can point to two bugs,
 and two complaints can point to the same bug.

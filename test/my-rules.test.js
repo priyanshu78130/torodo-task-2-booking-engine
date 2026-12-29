@@ -50,3 +50,20 @@ test('a hyphenated phone number is normalized for the hold limit', async () => {
   assert.equal(res.status, 409);
   assert.equal(res.body.error.code, 'HOLD_LIMIT');
 });
+
+test('an expired hold still returns HOLD_EXPIRED after cleanup releases it', async () => {
+  const first = await app.post('/api/holds', {
+    slotId: 'VN-C1-2026-12-18-18', name: 'Expiry check', phone: '9666600001',
+  });
+  assert.equal(first.status, 201);
+
+  app.setNow('2026-12-17T10:10:00+05:30');
+  const second = await app.post('/api/holds', {
+    slotId: 'VN-C1-2026-12-18-19', name: 'New customer', phone: '9666600002',
+  });
+  assert.equal(second.status, 201);
+
+  const confirm = await app.post(`/api/holds/${first.body.holdId}/confirm`);
+  assert.equal(confirm.status, 410);
+  assert.equal(confirm.body.error.code, 'HOLD_EXPIRED');
+});

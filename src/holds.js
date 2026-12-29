@@ -65,15 +65,17 @@ export async function createHold(db, body, now) {
 export function confirmHold(db, holdId, now) {
   const hold = db.prepare('SELECT * FROM holds WHERE id = ?').get(holdId);
   if (!hold) throw new ApiError(404, 'NO_SUCH_HOLD', 'There is no such hold.');
-  if (hold.status === 'released') throw new ApiError(409, 'HOLD_RELEASED', 'This hold was released.');
   if (hold.status === 'confirmed') {
     const booking = db.prepare('SELECT ref FROM bookings WHERE hold_id = ?').get(holdId);
     return { bookingRef: booking.ref, slotId: hold.slot_id, amountPaise: hold.amount_paise };
   }
   if (now >= hold.expires_at) {
-    db.prepare(`UPDATE holds SET status = 'released' WHERE id = ?`).run(holdId);
+    if (hold.status === 'active') {
+      db.prepare(`UPDATE holds SET status = 'released' WHERE id = ?`).run(holdId);
+    }
     throw new ApiError(410, 'HOLD_EXPIRED', 'This hold has expired.');
   }
+  if (hold.status === 'released') throw new ApiError(409, 'HOLD_RELEASED', 'This hold was released.');
 
   const ref = newBookingRef();
   db.prepare(`UPDATE holds SET status = 'confirmed' WHERE id = ?`).run(holdId);

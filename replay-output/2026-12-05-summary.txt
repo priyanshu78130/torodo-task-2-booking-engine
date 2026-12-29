@@ -9,11 +9,11 @@ hold 409 SLOT_TAKEN 41
 hold 422 TOO_FAR 7
 hold 422 TOO_SOON 38
 confirm 200 109
-confirm 409 HOLD_RELEASED 10
-confirm 410 HOLD_EXPIRED 11
+confirm 409 HOLD_RELEASED 2
+confirm 410 HOLD_EXPIRED 19
 release 204 14
 grid 200 70
 grid digest acaca68a
 bookings 98
 booked value ₹1,32,200
-fingerprint 33f74c34b7
+fingerprint c81cc53bd3

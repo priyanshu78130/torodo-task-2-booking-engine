@@ -30,7 +30,7 @@ test('Vijay Nagar has no 23:00 slot on Thursday', async () => {
   assert.equal(slotAt(res.body, '23:00'), undefined);
 });
 
-test('the 17:00 box-cricket slot uses the peak price', async () => {
+test('Thursday box cricket at 5 pm costs Rs 1,400', async () => {
   const res = await app.get('/api/slots?pitch=VN-C1&date=2026-12-17');
   assert.equal(slotAt(res.body, '17:00').pricePaise, 140000);
 });

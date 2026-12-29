@@ -35,17 +35,18 @@ test('Thursday box cricket at 5 pm costs Rs 1,400', async () => {
   assert.equal(slotAt(res.body, '17:00').pricePaise, 140000);
 });
 
-test('a +91 phone number with spaces is accepted', async () => {
+test('a +91 phone number with spaces as typed by the customer is accepted', async () => {
   const res = await app.post('/api/holds', {
-    slotId: 'VN-C1-2026-12-17-18', name: 'Pooja', phone: '+91 90000 12345',
+    slotId: 'VN-C1-2026-12-17-18', name: 'Pooja', phone: '+91 98260 12345',
   });
   assert.equal(res.status, 201);
 });
 
 test('a hyphenated phone number is normalized for the hold limit', async () => {
   await app.post('/api/holds', { slotId: 'VN-C1-2026-12-17-19', name: 'Pooja', phone: '90000-12345' });
+  await app.post('/api/holds', { slotId: 'VN-C1-2026-12-17-20', name: 'Pooja', phone: '09000012345' });
   const res = await app.post('/api/holds', {
-    slotId: 'VN-C1-2026-12-17-20', name: 'Pooja', phone: '09000012345',
+    slotId: 'VN-C1-2026-12-17-21', name: 'Pooja', phone: '+91 90000 12345',
   });
   assert.equal(res.status, 409);
   assert.equal(res.body.error.code, 'HOLD_LIMIT');
